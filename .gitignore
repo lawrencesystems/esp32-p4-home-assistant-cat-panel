@@ -62,3 +62,6 @@ backup-*/
 *.bak.*
 *~
 .DS_Store
+
+# --- captured animation frames (regenerate with tools/make_knock_frames.py) ---
+knock-frames/
