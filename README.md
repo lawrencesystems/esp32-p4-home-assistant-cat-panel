@@ -21,7 +21,7 @@ She is pre-rendered sprite animation, not a game engine. Fourteen poses, 104 fra
 drawn once and played back, which is why she costs almost nothing to run.
 
 <p align="center">
-  <img src="docs/img/cat.gif" alt="The cat swiping at an icon, knocking it over, climbing, perching, playing with yarn, and napping" width="640">
+  <img src="docs/img/cat-knock.gif" alt="The cat batting an icon off a tile, six frames of one continuous action" width="640">
 </p>
 
 | She | When |
