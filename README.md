@@ -198,6 +198,15 @@ sim-panel.yaml        the same screen on a desktop
 - **The web server was removed on purpose.** It was the panel's only unauthenticated port.
   See the note in `README.md` before adding one back.
 
+## Related boards and configs
+
+- **[homeassistant_espscreen](https://github.com/MaxGramser/homeassistant_espscreen/blob/main/docs/CROWPANEL101.md)** by
+  MaxGramser, a community board file for the **same panel** (SKU DHE04310D) under a
+  different toolchain. Its documentation independently reaches the same two conclusions
+  as this repo, from a different board: V1.1 and later reverse the Wi-Fi SDIO data lines,
+  and the board needs pre-revision-3 ESP32-P4 silicon. Worth reading if you are deciding
+  which approach to use.
+
 ## Licence
 
 | | |
