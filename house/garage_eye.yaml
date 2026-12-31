@@ -1,0 +1,17 @@
+# One eye in the open garage (or, for the cat herself, in the dark). It blinks.
+# vars: id, x, w, h, color
+obj:
+  id: ${id}
+  x: ${x}
+  y: 0
+  width: ${w}
+  height: ${h}
+  radius: 8
+  pad_all: 0
+  border_width: 0
+  bg_color: ${color}
+  bg_opa: COVER
+  clickable: false
+  scrollable: false
+  widgets:
+    - obj: {align: CENTER, width: "${w // 3 + 1}", height: "${h - 2}", radius: 3, border_width: 0, bg_color: 0x0A1A1B, bg_opa: COVER, clickable: false, scrollable: false}

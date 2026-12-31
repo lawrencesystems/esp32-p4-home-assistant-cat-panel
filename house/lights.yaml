@@ -1,0 +1,20 @@
+# The nine lights, in tile order: left to right, then down.
+substitutions:
+  l0_domain: switch
+  l0_entity: in_wall_toggle_switch_qfsw_500s
+  l1_domain: light
+  l1_entity: philips_929003052601_huelight_2
+  l2_domain: switch
+  l2_entity: in_wall_toggle_switch_qfsw_500s_2
+  l3_domain: switch
+  l3_entity: in_wall_toggle_switch_qfsw_500s_3
+  l4_domain: light
+  l4_entity: kitchen_cabinets
+  l5_domain: switch
+  l5_entity: outdoor_decorations_plug
+  l6_domain: switch
+  l6_entity: decoration_plug_one
+  l7_domain: switch
+  l7_entity: decoration_plug_two
+  l8_domain: light
+  l8_entity: pool_table_underlgihts

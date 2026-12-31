@@ -1,0 +1,19 @@
+# One light tile (picture only). Touch is handled by zone.yaml, colours by house_panel.h.
+# vars: i, x, y, name, icon
+obj:
+  id: tile_${i}
+  x: ${x}
+  y: ${y}
+  width: 238
+  height: 148
+  radius: 20
+  pad_all: 0
+  border_width: 0
+  bg_color: 0x16393A
+  bg_opa: COVER
+  clickable: false
+  scrollable: false
+  widgets:
+    - label: {id: "tile_${i}_name", x: 20, y: 14, text: "${name}", text_font: nunito_name, text_color: 0x6F918D}
+    - label: {id: "tile_${i}_state", x: 20, y: 42, text: "No response", text_font: nunito_17, text_color: 0x5B7D79}
+    - image: {id: "tile_${i}_icon", x: 11, y: 65, src: "ico_${icon}"}

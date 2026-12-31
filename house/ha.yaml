@@ -1,0 +1,133 @@
+# =============================================================================
+#  HOME ASSISTANT SIDE: states in, garage commands out, household settings.
+#  (Light toggles are in zone.yaml.)
+# =============================================================================
+packages:
+  light_0: !include {file: light_state.yaml, vars: {i: 0, domain: "${l0_domain}", entity: "${l0_entity}"}}
+  light_1: !include {file: light_state.yaml, vars: {i: 1, domain: "${l1_domain}", entity: "${l1_entity}"}}
+  light_2: !include {file: light_state.yaml, vars: {i: 2, domain: "${l2_domain}", entity: "${l2_entity}"}}
+  light_3: !include {file: light_state.yaml, vars: {i: 3, domain: "${l3_domain}", entity: "${l3_entity}"}}
+  light_4: !include {file: light_state.yaml, vars: {i: 4, domain: "${l4_domain}", entity: "${l4_entity}"}}
+  light_5: !include {file: light_state.yaml, vars: {i: 5, domain: "${l5_domain}", entity: "${l5_entity}"}}
+  light_6: !include {file: light_state.yaml, vars: {i: 6, domain: "${l6_domain}", entity: "${l6_entity}"}}
+  light_7: !include {file: light_state.yaml, vars: {i: 7, domain: "${l7_domain}", entity: "${l7_entity}"}}
+  light_8: !include {file: light_state.yaml, vars: {i: 8, domain: "${l8_domain}", entity: "${l8_entity}"}}
+
+text_sensor:
+  - platform: homeassistant
+    id: ha_garage_state
+    entity_id: ${garage_entity}
+    on_value:
+      - lambda: house.set_garage_state(x);
+  - platform: homeassistant
+    id: ha_garage_position
+    entity_id: ${garage_entity}
+    attribute: current_position
+    on_value:
+      - lambda: house.set_garage_position(x);
+  - platform: homeassistant
+    id: ha_garage_features
+    entity_id: ${garage_entity}
+    attribute: supported_features
+    on_value:
+      - lambda: house.set_garage_features(x);
+
+script:
+  - id: garage_open
+    then:
+      - homeassistant.action: {action: cover.open_cover, data: {entity_id: "${garage_entity}"}}
+  - id: garage_close
+    then:
+      - homeassistant.action: {action: cover.close_cover, data: {entity_id: "${garage_entity}"}}
+  - id: garage_stop
+    then:
+      - homeassistant.action: {action: cover.stop_cover, data: {entity_id: "${garage_entity}"}}
+
+# Ask for a trick from Home Assistant:  action: esphome.crowpanel_101_cat_play
+#   what: knock | climb | yarn | nap | perch | swipe | zoomies | garage | lights_out | clock | guest     tile: 0-8
+api:
+  actions:
+    - action: cat_play
+      variables: {what: string, tile: int}
+      then:
+        - lambda: |-
+            if (what == "clock") house.strike();
+            else if (what == "guest") house.show_guest();
+            else cat.play(what, tile);
+
+time:
+  - platform: homeassistant
+    id: ha_time
+
+# ---- household settings, shown on the device page in Home Assistant ----------
+switch:
+  - platform: template
+    id: cat_enabled
+    name: "Cat"
+    icon: mdi:cat
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+
+number:
+  - platform: template
+    id: cat_idle
+    name: "Cat Appears After"
+    icon: mdi:timer-sand
+    optimistic: true
+    restore_value: true
+    initial_value: 60
+    min_value: 5
+    max_value: 600
+    step: 5
+    unit_of_measurement: s
+    mode: box
+    entity_category: config
+
+datetime:
+  - platform: template
+    id: cat_quiet_start
+    name: "Cat Quiet Hours Start"
+    type: time
+    optimistic: true
+    restore_value: true
+    initial_value: "22:00:00"
+    entity_category: config
+  - platform: template
+    id: cat_quiet_end
+    name: "Cat Quiet Hours End"
+    type: time
+    optimistic: true
+    restore_value: true
+    initial_value: "07:00:00"
+    entity_category: config
+
+interval:
+  # Slow housekeeping. (The 30 ms animation step is an LVGL timer in house_panel.h.)
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            api.connected:
+              state_subscription_only: true
+          then:
+            - lambda: house.set_connected(true);
+          else:
+            - lambda: house.set_connected(false);
+      - lambda: |-
+          cat.set_enabled(id(cat_enabled).state);
+          cat.set_idle_seconds(id(cat_idle).state);
+          auto now = id(ha_time).now();
+          if (!now.is_valid()) {
+            house.set_clock("--:--", "");
+            cat.set_quiet(false);
+            return;
+          }
+          std::string clock = now.strftime("%I:%M"), day = now.strftime("%d");
+          if (clock[0] == '0') clock.erase(0, 1);
+          if (day[0] == '0') day.erase(0, 1);
+          house.set_clock(clock, now.strftime("%a, %b ") + day);
+          const int t = now.hour * 60 + now.minute;
+          const int from = id(cat_quiet_start).hour * 60 + id(cat_quiet_start).minute;
+          const int to = id(cat_quiet_end).hour * 60 + id(cat_quiet_end).minute;
+          cat.set_quiet(from <= to ? t >= from && t < to : t >= from || t < to);

@@ -1,0 +1,166 @@
+{
+ "facing": "right",
+ "total_bytes_rgb565a8": 3679146,
+ "poses": [
+  {
+   "pose": "walk",
+   "frames": 8,
+   "fps": 12,
+   "w": 146,
+   "h": 92,
+   "anchor_x": 72,
+   "anchor_y": 85,
+   "bytes_rgb565a8": 322368
+  },
+  {
+   "pose": "run",
+   "frames": 6,
+   "fps": 16,
+   "w": 168,
+   "h": 87,
+   "anchor_x": 87,
+   "anchor_y": 80,
+   "bytes_rgb565a8": 263088
+  },
+  {
+   "pose": "sit",
+   "frames": 10,
+   "fps": 7,
+   "w": 109,
+   "h": 103,
+   "anchor_x": 43,
+   "anchor_y": 94,
+   "bytes_rgb565a8": 336810
+  },
+  {
+   "pose": "look",
+   "frames": 10,
+   "fps": 7,
+   "w": 110,
+   "h": 103,
+   "anchor_x": 44,
+   "anchor_y": 94,
+   "bytes_rgb565a8": 339900
+  },
+  {
+   "pose": "groom",
+   "frames": 6,
+   "fps": 9,
+   "w": 108,
+   "h": 107,
+   "anchor_x": 42,
+   "anchor_y": 98,
+   "bytes_rgb565a8": 208008
+  },
+  {
+   "pose": "bat",
+   "frames": 6,
+   "fps": 12,
+   "w": 132,
+   "h": 101,
+   "anchor_x": 70,
+   "anchor_y": 90,
+   "bytes_rgb565a8": 239976
+  },
+  {
+   "pose": "crouch",
+   "frames": 4,
+   "fps": 10,
+   "w": 148,
+   "h": 87,
+   "anchor_x": 75,
+   "anchor_y": 77,
+   "bytes_rgb565a8": 154512
+  },
+  {
+   "pose": "jump",
+   "frames": 2,
+   "fps": 3,
+   "w": 143,
+   "h": 136,
+   "anchor_x": 70,
+   "anchor_y": 105,
+   "bytes_rgb565a8": 116688
+  },
+  {
+   "pose": "climb",
+   "frames": 4,
+   "fps": 9,
+   "w": 96,
+   "h": 139,
+   "anchor_x": 48,
+   "anchor_y": 105,
+   "bytes_rgb565a8": 160128
+  },
+  {
+   "pose": "stretch",
+   "frames": 6,
+   "fps": 6,
+   "w": 138,
+   "h": 101,
+   "anchor_x": 62,
+   "anchor_y": 90,
+   "bytes_rgb565a8": 250884
+  },
+  {
+   "pose": "sleep",
+   "frames": 6,
+   "fps": 3,
+   "w": 118,
+   "h": 72,
+   "anchor_x": 56,
+   "anchor_y": 58,
+   "bytes_rgb565a8": 152928
+  },
+  {
+   "pose": "peek",
+   "frames": 6,
+   "fps": 6,
+   "w": 86,
+   "h": 66,
+   "anchor_x": 43,
+   "anchor_y": 45,
+   "bytes_rgb565a8": 102168
+  },
+  {
+   "pose": "paw",
+   "frames": 6,
+   "fps": 14,
+   "w": 180,
+   "h": 139,
+   "anchor_x": 95,
+   "anchor_y": 26,
+   "bytes_rgb565a8": 450360
+  },
+  {
+   "pose": "yarn",
+   "frames": 8,
+   "fps": 12,
+   "w": 38,
+   "h": 38,
+   "anchor_x": 19,
+   "anchor_y": 37,
+   "bytes_rgb565a8": 34656
+  },
+  {
+   "pose": "purr",
+   "frames": 8,
+   "fps": 7,
+   "w": 110,
+   "h": 106,
+   "anchor_x": 44,
+   "anchor_y": 97,
+   "bytes_rgb565a8": 279840
+  },
+  {
+   "pose": "yawn",
+   "frames": 8,
+   "fps": 5,
+   "w": 109,
+   "h": 102,
+   "anchor_x": 43,
+   "anchor_y": 93,
+   "bytes_rgb565a8": 266832
+  }
+ ]
+}

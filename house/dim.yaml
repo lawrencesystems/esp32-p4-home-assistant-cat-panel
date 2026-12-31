@@ -1,0 +1,97 @@
+# =============================================================================
+#  DIMMING
+#  With the "Screen Dimming" switch on, the backlight fades to "Dim Brightness"
+#  after "Dim After" seconds with no touch and jumps back on the next touch.
+#  The screen is still readable, so that touch also does what it was aimed at.
+#  A brightness set from HA while dimmed is kept: it becomes the normal level.
+# =============================================================================
+esphome:
+  on_boot:
+    - priority: -250
+      then:
+        - script.execute: dim_timer
+
+globals:
+  - {id: dimmed_to, type: float, restore_value: no, initial_value: '0'}        # 0 = not dimmed
+  - {id: full_brightness, type: float, restore_value: no, initial_value: '0.9'}
+
+script:
+  - id: dim_timer
+    mode: restart
+    then:
+      - delay: !lambda 'return (uint32_t) (id(dim_after).state * 1000);'
+      - if:
+          condition:
+            lambda: |-
+              return id(screen_dimming).state && id(dimmed_to) == 0 && id(backlight).remote_values.is_on() &&
+                     id(backlight).remote_values.get_brightness() > id(dim_level).state / 100 + 0.01f;
+          then:
+            - lambda: |-
+                id(full_brightness) = id(backlight).remote_values.get_brightness();
+                id(dimmed_to) = id(dim_level).state / 100;
+            - light.turn_on:
+                id: backlight
+                brightness: !lambda 'return id(dimmed_to);'
+                transition_length: 1s
+
+  - id: undim
+    then:
+      - if:
+          condition:
+            lambda: |-
+              const bool ours = id(dimmed_to) > 0 && id(backlight).remote_values.is_on() &&
+                                fabsf(id(backlight).remote_values.get_brightness() - id(dimmed_to)) < 0.01f;
+              id(dimmed_to) = 0;
+              return ours;
+          then:
+            - light.turn_on:
+                id: backlight
+                brightness: !lambda 'return id(full_brightness);'
+                transition_length: 0s
+
+  - id: dim_restart          # a touch, or a changed setting
+    then:
+      - script.execute: undim
+      - script.execute: dim_timer
+
+switch:
+  - platform: template
+    id: screen_dimming
+    name: "Screen Dimming"
+    icon: mdi:brightness-auto
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+    on_state:
+      - script.execute: dim_restart
+
+number:
+  - platform: template
+    id: dim_after
+    name: "Dim After"
+    icon: mdi:timer-outline
+    optimistic: true
+    restore_value: true
+    initial_value: 120
+    min_value: 5
+    max_value: 3600
+    step: 5
+    unit_of_measurement: s
+    mode: box
+    entity_category: config
+    on_value:
+      - script.execute: dim_restart
+  - platform: template
+    id: dim_level
+    name: "Dim Brightness"
+    icon: mdi:brightness-4
+    optimistic: true
+    restore_value: true
+    initial_value: 30
+    min_value: 5
+    max_value: 100
+    step: 5
+    unit_of_measurement: "%"
+    entity_category: config
+    on_value:
+      - script.execute: dim_restart

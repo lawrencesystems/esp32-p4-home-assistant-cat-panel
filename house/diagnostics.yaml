@@ -1,0 +1,27 @@
+# Animation and memory health, once a minute. Free memory must stay flat for days.
+sensor:
+  - {platform: template, id: diag_fps, name: "Cat Frame Rate", unit_of_measurement: fps, accuracy_decimals: 1, state_class: measurement, entity_category: diagnostic, update_interval: never}
+  - {platform: template, id: diag_draw, name: "Drawing Load", unit_of_measurement: "%", accuracy_decimals: 1, state_class: measurement, entity_category: diagnostic, update_interval: never}
+  - {platform: template, id: diag_gap, name: "Longest Animation Gap", unit_of_measurement: ms, accuracy_decimals: 0, state_class: measurement, entity_category: diagnostic, update_interval: never}
+  - {platform: template, id: diag_heap, name: "Free Internal Memory", unit_of_measurement: kB, accuracy_decimals: 0, state_class: measurement, entity_category: diagnostic, update_interval: never}
+  - {platform: template, id: diag_psram, name: "Free PSRAM", unit_of_measurement: kB, accuracy_decimals: 0, state_class: measurement, entity_category: diagnostic, update_interval: never}
+interval:
+  - interval: ${diagnostics_interval}
+    then:
+      - lambda: |-
+          const auto s = house.take_stats();
+          id(diag_fps).publish_state(s.frames);
+          id(diag_draw).publish_state(s.busy);
+          id(diag_gap).publish_state(s.worst_ms);
+          id(diag_heap).publish_state(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024);
+          id(diag_psram).publish_state(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024);
+          ESP_LOGI("cat", "%.0f steps/s, %.0f frames/s, drawing %.0f%%, longest gap %.0f ms", s.steps, s.frames, s.busy, s.worst_ms);
+
+# Why the panel last restarted ("Software Reset" after an update is normal).
+debug:
+  update_interval: 60s
+text_sensor:
+  - platform: debug
+    reset_reason: {name: "Last Reset Reason", entity_category: diagnostic}
+button:
+  - {platform: restart, name: "Restart", entity_category: diagnostic}

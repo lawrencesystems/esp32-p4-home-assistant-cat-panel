@@ -1,0 +1,211 @@
+# =============================================================================
+#  Elecrow CrowPanel Advanced 10.1"   —   SKU DHE04310D
+#  ESP32-P4NRW32 : 16 MB flash, 32 MB PSRAM   (RISC-V, NO built-in radio)
+#
+#  WiFi : ESP32-C6 co-processor over 4-bit SDIO  ->  platform: esp32_hosted
+#  Panel: 1024x600 IPS over MIPI-DSI (EK79007)
+#         -> model: WAVESHARE-ESP32-P4-WIFI6-TOUCH-LCD-7B
+#  Touch: GT911 on I2C (SDA 45 / SCL 46), reset GPIO40, interrupt GPIO42
+#  Backlight: LEDC PWM GPIO31   |   Panel power: GPIO29 (must stay on)
+#
+#  !! BOARD-REVISION TRAP !!  C6 SDIO data lines are OPPOSITE on V1.0 vs
+#  V1.1/V1.2.  This build = V1.1/V1.2: D0=17 D1=16 D2=15 D3=14.
+#  Wrong order = screen lights + web server up, but no WiFi at all.
+#
+#  !! SILICON !!  engineering_sample/cpu_frequency = pre-rev3.0 P4.
+#  Probe: "ESP32-P4 (revision v1.3)" -> engineering_sample: true.
+#
+#  This file is the hardware. Everything on the screen is in house/ :
+#    lights.yaml       the nine light entities, in tile order
+#    ui.yaml           pages and layout            assets.yaml  images (generated)
+#    ha.yaml           states, garage commands, household settings
+#    colours.yaml + colour_page.h   the colours page
+#    dim.yaml          dim after a while, bright on touch
+#    sleep.yaml        backlight idle timer        diagnostics.yaml  fps + memory
+#    house_panel.h     what a touch means          cat_engine.h      the cat
+#  sim-panel.yaml runs the same screen on a PC. See README.md.
+# =============================================================================
+
+substitutions:
+  devicename: crowpanel-101
+  friendly_name: CrowPanel 10.1
+  # With the "Screen Sleep" switch on, the screen sleeps after this long with no touch.
+  idle_timeout: 90s
+  diagnostics_interval: 60s
+  # The garage door. Reports position and supports stop.
+  garage_entity: cover.garage_garage_door_door
+
+packages:
+  lights: !include house/lights.yaml
+  assets: !include house/assets.yaml
+  ui: !include house/ui.yaml
+  ha: !include house/ha.yaml
+  colours: !include house/colours.yaml
+  sleep: !include house/sleep.yaml
+  dim: !include house/dim.yaml
+  diagnostics: !include house/diagnostics.yaml
+
+esphome:
+  name: ${devicename}
+  friendly_name: ${friendly_name}
+  min_version: 2026.9.0
+  on_boot:
+    - priority: 800
+      then:
+        - switch.turn_on: panel_power
+        - delay: 200ms
+        - light.turn_on:
+            id: backlight
+            brightness: 0.9
+        - script.execute: inactivity_timer
+        - sound_level.start: mic_level
+
+esp32:
+  variant: esp32p4
+  engineering_sample: true
+  cpu_frequency: 360MHZ
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+    advanced:
+      execute_from_psram: true
+      enable_idf_experimental_features: true
+
+psram:
+  speed: 200MHz
+
+# MIPI-DSI PHY supply (ch3) plus the board's second internal rail (ch4), 2.5 V.
+esp_ldo:
+  - channel: 3
+    voltage: 2.5V
+  - channel: 4
+    voltage: 2.5V
+
+logger:
+  level: INFO
+  hardware_uart: UART0
+  tx_buffer_size: 2048
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+# The P4 has no radio: the C6 beside it carries WiFi over a 4-bit SDIO bus.
+esp32_hosted:
+  variant: esp32c6
+  # 'active_high' is deprecated and ignored as of ESPHome 2026.11 (removed 2027.5).
+  reset_pin: GPIO32
+  cmd_pin: GPIO19
+  clk_pin: GPIO18
+  d0_pin: GPIO17
+  d1_pin: GPIO16
+  d2_pin: GPIO15
+  d3_pin: GPIO14
+  sdio_frequency: 40MHz
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  # Power-save parks the radio between DTIM beacons; every first packet then waits
+  # for the next one. Measured 116 ms RTT with it on vs 5 ms with it off.
+  power_save_mode: none
+  on_connect:
+    - script.execute: inactivity_timer
+  ap:
+    ssid: "${friendly_name} Fallback"
+    password: !secret ap_password
+
+captive_portal:
+
+# web_server removed 2026-12-29: it was the only unauthenticated port, serving
+# /events with Access-Control-Allow-Origin: *. Nothing here needs it - the
+# diagnostics are HA entities, and esphome logs / esphome upload cover the rest.
+# captive_portal still auto-loads web_server_base for the AP-mode recovery page.
+
+# ----------------------------------------------------------------- touch bus --
+i2c:
+  - id: touch_bus
+    sda: GPIO45
+    scl: GPIO46
+    frequency: 400kHz
+    sda_pullup_enabled: false      # the board has its own pull-ups
+    scl_pullup_enabled: false
+
+touchscreen:
+  - platform: gt911
+    id: my_touchscreen
+    i2c_id: touch_bus
+    display: my_display
+    reset_pin: GPIO40
+    interrupt_pin: GPIO42
+    update_interval: 20ms
+
+# ---------------------------------------------------------------- backlight ---
+output:
+  - platform: ledc
+    pin: GPIO31
+    id: backlight_pwm
+
+light:
+  - platform: monochromatic
+    output: backlight_pwm
+    id: backlight
+    name: "Backlight"
+    restore_mode: ALWAYS_ON
+    default_transition_length: 0s
+
+# The LCD + touch panel power rail. Elecrow drives it high and leaves it there.
+switch:
+  - platform: gpio
+    id: panel_power
+    internal: true
+    pin: GPIO29
+    restore_mode: ALWAYS_ON
+
+  # Board-level mic R/L routing switch. Undocumented in Elecrow's wiki but the
+  # PDM microphone does not work without it.
+  - platform: gpio
+    id: mic_r_l
+    internal: true
+    pin: GPIO20
+    restore_mode: ALWAYS_ON
+
+# --------------------------------------------------------------------- audio ---
+# PDM microphone. GPIO20 is a board-level mic R/L routing switch that Elecrow's
+# wiki never documents, but the mic needs it driven (per fintros' board config).
+i2s_audio:
+  - id: i2s_mic
+    i2s_lrclk_pin: GPIO24
+
+microphone:
+  - platform: i2s_audio
+    id: pdm_mic
+    i2s_audio_id: i2s_mic
+    i2s_din_pin: GPIO26
+    adc_type: external
+    pdm: true
+
+sensor:
+  # Audio level from the PDM mic -- proves the mic works without listening.
+  - platform: sound_level
+    id: mic_level
+    microphone: pdm_mic
+    passive: false
+    measurement_duration: 1000ms
+    peak:
+      name: "Mic Peak"
+    rms:
+      name: "Mic RMS"
+
+# ------------------------------------------------------------------ display ---
+display:
+  - platform: mipi_dsi
+    id: my_display
+    model: WAVESHARE-ESP32-P4-WIFI6-TOUCH-LCD-7B
+    reset_pin: GPIO41
+    update_interval: never
+    auto_clear_enabled: false

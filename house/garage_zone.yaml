@@ -1,0 +1,19 @@
+# Garage touch zone.   vars: k (0 open, 1 close), x
+obj:
+  x: ${x}
+  y: 488
+  width: 94
+  height: 72
+  radius: 0
+  border_width: 0
+  bg_opa: TRANSP
+  scrollable: false
+  gesture_bubble: false      # a finger that starts on a garage button never turns the page
+  on_press:
+    - lambda: house.garage_press(${k});
+  on_pressing:
+    - lambda: house.garage_pressing(${k});
+  on_release:
+    - lambda: house.garage_release();
+  on_press_lost:
+    - lambda: house.garage_release();

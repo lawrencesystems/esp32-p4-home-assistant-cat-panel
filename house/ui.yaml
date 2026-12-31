@@ -1,0 +1,586 @@
+# =============================================================================
+#  SCREEN: house page (tiles, garage, cat) and colours page.
+#  Stacking order on the house page is the order below, back to front.
+# =============================================================================
+esphome:
+  includes:
+    - house/cat_engine.h
+    - house/house_panel.h
+  on_boot:
+    - priority: -200          # after LVGL and every widget exists
+      then:
+        - lambda: |-
+            house.add_tile(0, id(tile_0), id(tile_0_name), id(tile_0_state), id(tile_0_icon));
+            house.add_tile(1, id(tile_1), id(tile_1_name), id(tile_1_state), id(tile_1_icon));
+            house.add_tile(2, id(tile_2), id(tile_2_name), id(tile_2_state), id(tile_2_icon));
+            house.add_tile(3, id(tile_3), id(tile_3_name), id(tile_3_state), id(tile_3_icon));
+            house.add_tile(4, id(tile_4), id(tile_4_name), id(tile_4_state), id(tile_4_icon));
+            house.add_tile(5, id(tile_5), id(tile_5_name), id(tile_5_state), id(tile_5_icon));
+            house.add_tile(6, id(tile_6), id(tile_6_name), id(tile_6_state), id(tile_6_icon));
+            house.add_tile(7, id(tile_7), id(tile_7_name), id(tile_7_state), id(tile_7_icon));
+            house.add_tile(8, id(tile_8), id(tile_8_name), id(tile_8_state), id(tile_8_icon));
+            cat.add_tile(0, id(tile_0), id(tile_0_icon), id(loose_layer), id(loose_off_coach_lamp), id(loose_on_coach_lamp));
+            cat.add_tile(1, id(tile_1), id(tile_1_icon), id(loose_layer), id(loose_off_floor_lamp), id(loose_on_floor_lamp));
+            cat.add_tile(2, id(tile_2), id(tile_2_icon), id(loose_layer), id(loose_off_ceiling_light), id(loose_on_ceiling_light));
+            cat.add_tile(3, id(tile_3), id(tile_3_icon), id(loose_layer), id(loose_off_light_flood_down), id(loose_on_light_flood_down));
+            cat.add_tile(4, id(tile_4), id(tile_4_icon), id(loose_layer), id(loose_off_light_recessed), id(loose_on_light_recessed));
+            cat.add_tile(5, id(tile_5), id(tile_5_icon), id(loose_layer), id(loose_off_string_lights), id(loose_on_string_lights));
+            cat.add_tile(6, id(tile_6), id(tile_6_icon), id(loose_layer), id(loose_off_power_plug), id(loose_on_power_plug));
+            cat.add_tile(7, id(tile_7), id(tile_7_icon), id(loose_layer), id(loose_off_power_plug), id(loose_on_power_plug));
+            cat.add_tile(8, id(tile_8), id(tile_8_icon), id(loose_layer), id(loose_off_billiards), id(loose_on_billiards));
+            cat.set_stage(id(behind_0), id(behind_1), id(behind_2), id(in_front), id(cat_image), id(cat_paw),
+                          id(yarn_ball), id(yarn_thread)->obj, id(zed_0), id(zed_1), id(zed_2));
+            house.set_header(id(page_house)->obj, id(lbl_clock), id(lbl_date), id(lbl_count));
+            house.set_garage(id(garage_tile), id(garage_title), id(garage_state), id(garage_house), id(garage_door),
+                             id(garage_eyes), id(garage_eye_0), id(garage_eye_1), id(garage_unknown), id(garage_hint));
+            house.set_guest(id(guest_eyes), id(guest_eye_0), id(guest_eye_1));
+            cat.set_extras(id(heart_0), id(heart_1), id(heart_2), id(night_eye_0), id(night_eye_1), id(clock_digit),
+                           {id(digit_0), id(digit_1), id(digit_2), id(digit_3), id(digit_4), id(digit_5), id(digit_6), id(digit_7), id(digit_8), id(digit_9)});
+            house.set_garage_button(0, id(garage_btn_0), id(garage_fill_0), id(garage_label_0));
+            house.set_garage_button(1, id(garage_btn_1), id(garage_fill_1), id(garage_label_1));
+            house.on_garage = [](HousePanel::Garage cmd) {
+              if (cmd == HousePanel::OPEN) id(garage_open).execute();
+              else if (cmd == HousePanel::CLOSE) id(garage_close).execute();
+              else id(garage_stop).execute();
+            };
+        - script.execute: load_cat_sprites
+        - lambda: house.start();
+
+font:
+  - {file: {type: gfonts, family: Nunito, weight: 900}, id: nunito_clock, size: 48, bpp: 4, glyphs: "0123456789:-?"}
+  - {file: {type: gfonts, family: Nunito, weight: 800}, id: nunito_name, size: 22, bpp: 4}
+  - {file: {type: gfonts, family: Nunito, weight: 900}, id: nunito_button, size: 20, bpp: 4}
+  - {file: {type: gfonts, family: Nunito, weight: 800}, id: nunito_date, size: 18, bpp: 4}
+  - {file: {type: gfonts, family: Nunito, weight: 600}, id: nunito_18, size: 18, bpp: 4}
+  - {file: {type: gfonts, family: Nunito, weight: 600}, id: nunito_17, size: 17, bpp: 4}
+  - {file: {type: gfonts, family: Nunito, weight: 800}, id: nunito_17b, size: 17, bpp: 4}
+  - {file: {type: gfonts, family: Nunito, weight: 600}, id: nunito_16, size: 16, bpp: 4}
+  - {file: {type: gfonts, family: Nunito, weight: 900}, id: nunito_title, size: 34, bpp: 4}
+
+lvgl:
+  displays: [my_display]
+  touchscreens: [my_touchscreen]
+  buffer_size: 50%
+  log_level: WARN
+  page_wrap: false
+  style_definitions:
+    - id: bare                # an invisible full-screen group
+      bg_opa: TRANSP
+      border_width: 0
+      pad_all: 0
+      radius: 0
+  top_layer:
+    widgets:
+      # Shown while the screen is asleep: takes every touch, on every page, so the
+      # touch that wakes the panel cannot press whatever is underneath.
+      - obj: {id: sleep_shield, x: 0, y: 0, width: 1024, height: 600, styles: bare, scrollable: false, hidden: true}
+  pages:
+    # ===================== PAGE 0 (BOOT) : THE HOUSE, WITH CAT =================
+    - id: page_house
+      bg_color: 0x0F2A2C
+      pad_all: 0
+      scrollable: false
+      on_swipe_left:
+        - lvgl.page.next: {animation: MOVE_LEFT, time: 300ms}
+      widgets:
+        # ---- header
+        - label: {id: lbl_clock, x: 22, y: 23, text: "--:--", text_font: nunito_clock, text_color: 0xFFFFFF}
+        - label: {id: lbl_date, x: 292, y: 30, text: "", text_font: nunito_date, text_color: 0xDCEFEB}
+        - label: {id: lbl_count, x: 292, y: 53, text: "", text_font: nunito_18, text_color: 0x8FC0B9}
+        - obj:
+            x: 880
+            y: 30
+            width: 124
+            height: 48
+            radius: 24
+            pad_all: 0
+            border_width: 0
+            bg_color: 0x1D4A4B
+            bg_opa: COVER
+            clickable: false
+            scrollable: false
+            widgets:
+              - image: {x: 14, y: 12, src: ico_palette, image_recolor: 0xDCEFEB, image_recolor_opa: COVER}
+              - label: {x: 45, y: 13, text: "Colours", text_font: nunito_17b, text_color: 0xDCEFEB}
+
+        # ---- tiles, each row preceded by the box the cat uses to hide behind it
+        - obj: {id: behind_0, x: 0, y: 0, width: 1024, height: 124, styles: bare, clickable: false, scrollable: false}
+        - !include {file: tile.yaml, vars: {i: 0, x: 20, y: 104, name: "Front Outside", icon: coach_lamp}}
+        - !include {file: tile.yaml, vars: {i: 1, x: 272, y: 104, name: "Living Room Shelf", icon: floor_lamp}}
+        - !include {file: tile.yaml, vars: {i: 2, x: 524, y: 104, name: "Kitchen Ceiling", icon: ceiling_light}}
+        - obj: {id: behind_1, x: 0, y: 0, width: 1024, height: 286, styles: bare, clickable: false, scrollable: false}
+        - !include {file: tile.yaml, vars: {i: 3, x: 20, y: 266, name: "Back Yard", icon: light_flood_down}}
+        - !include {file: tile.yaml, vars: {i: 4, x: 272, y: 266, name: "Kitchen Cabinets", icon: light_recessed}}
+        - !include {file: tile.yaml, vars: {i: 5, x: 524, y: 266, name: "Outdoor Decor", icon: string_lights}}
+        - obj: {id: behind_2, x: 0, y: 0, width: 1024, height: 448, styles: bare, clickable: false, scrollable: false}
+        - !include {file: tile.yaml, vars: {i: 6, x: 20, y: 428, name: "Decoration Plug 1", icon: power_plug}}
+        - !include {file: tile.yaml, vars: {i: 7, x: 272, y: 428, name: "Decoration Plug 2", icon: power_plug}}
+        - !include {file: tile.yaml, vars: {i: 8, x: 524, y: 428, name: "Pool Table", icon: billiards}}
+
+        # ---- garage
+        - obj:
+            id: garage_tile
+            x: 776
+            y: 104
+            width: 228
+            height: 472
+            radius: 20
+            pad_all: 0
+            border_width: 0
+            bg_color: 0x16393A
+            bg_opa: COVER
+            clickable: false
+            scrollable: false
+            widgets:
+              - label: {id: garage_title, x: 20, y: 14, text: "Garage", text_font: nunito_name, text_color: 0x6F918D}
+              - label: {id: garage_state, x: 20, y: 42, text: "No response", text_font: nunito_17, text_color: 0x5B7D79}
+              - image: {id: garage_house, x: 14, y: 84, src: ico_garage}
+              - obj:                          # the doorway; clips the moving door
+                  x: 44
+                  y: 178
+                  width: 140
+                  height: 152
+                  radius: 0
+                  pad_all: 0
+                  border_width: 0
+                  bg_color: 0x0A1A1B
+                  bg_opa: COVER
+                  clickable: false
+                  scrollable: false
+                  widgets:
+                    - label: {id: garage_unknown, align: CENTER, text: "?", text_font: nunito_clock, text_color: 0x3F6462}
+                    - obj:                    # somebody lives in there
+                        id: garage_eyes
+                        x: 50
+                        y: 110
+                        width: 40
+                        height: 16
+                        styles: bare
+                        clickable: false
+                        scrollable: false
+                        hidden: true
+                        widgets:
+                          - !include {file: garage_eye.yaml, vars: {id: garage_eye_0, x: 0, w: 14, h: 16, color: 0xFFD56B}}
+                          - !include {file: garage_eye.yaml, vars: {id: garage_eye_1, x: 26, w: 14, h: 16, color: 0xFFD56B}}
+                    - obj:                    # and now and then a smaller friend, further back
+                        id: guest_eyes
+                        x: 101
+                        y: 122
+                        width: 28
+                        height: 12
+                        styles: bare
+                        clickable: false
+                        scrollable: false
+                        hidden: true
+                        widgets:
+                          - !include {file: garage_eye.yaml, vars: {id: guest_eye_0, x: 0, w: 10, h: 12, color: 0xA9E070}}
+                          - !include {file: garage_eye.yaml, vars: {id: guest_eye_1, x: 18, w: 10, h: 12, color: 0xA9E070}}
+                    - obj:
+                        id: garage_door
+                        x: 0
+                        y: 0
+                        width: 140
+                        height: 152
+                        styles: bare
+                        clickable: false
+                        scrollable: false
+                        hidden: true
+                        widgets:
+                          - obj: {x: 0, y: 0, width: 140, height: 34, radius: 0, pad_all: 0, border_width: 0, bg_color: 0xDCEFEB, bg_opa: COVER, clickable: false, scrollable: false}
+                          - obj: {x: 0, y: 38, width: 140, height: 34, radius: 0, pad_all: 0, border_width: 0, bg_color: 0xDCEFEB, bg_opa: COVER, clickable: false, scrollable: false}
+                          - obj: {x: 0, y: 76, width: 140, height: 34, radius: 0, pad_all: 0, border_width: 0, bg_color: 0xDCEFEB, bg_opa: COVER, clickable: false, scrollable: false}
+                          - obj: {x: 0, y: 114, width: 140, height: 34, radius: 0, pad_all: 0, border_width: 0, bg_color: 0xDCEFEB, bg_opa: COVER, clickable: false, scrollable: false}
+                          - obj: {x: 12, y: 47, width: 32, height: 16, radius: 0, border_width: 0, bg_color: 0x7DB5AE, bg_opa: COVER, clickable: false, scrollable: false}
+                          - obj: {x: 53, y: 47, width: 32, height: 16, radius: 0, border_width: 0, bg_color: 0x7DB5AE, bg_opa: COVER, clickable: false, scrollable: false}
+                          - obj: {x: 94, y: 47, width: 32, height: 16, radius: 0, border_width: 0, bg_color: 0x7DB5AE, bg_opa: COVER, clickable: false, scrollable: false}
+              - label: {id: garage_hint, align: TOP_MID, y: 354, text: "", text_font: nunito_16, text_color: 0xB5D8D2}
+              - !include {file: garage_button.yaml, vars: {k: 0, x: 16, text: "Open"}}
+              - !include {file: garage_button.yaml, vars: {k: 1, x: 118, text: "Close"}}
+
+        # ---- things the cat leaves lying about, then the cat
+        - obj: {id: loose_layer, x: 0, y: 0, width: 1024, height: 600, styles: bare, clickable: false, scrollable: false}
+        - image: {id: clock_digit, src: digit_0, clickable: false, hidden: true}
+        - line: {id: yarn_thread, points: ["0,0", "1,1"], line_color: 0xFF5D8F, line_width: 3, line_rounded: true, clickable: false, hidden: true}
+        - image: {id: yarn_ball, src: cat_yarn_0, clickable: false, hidden: true}
+        - obj:
+            id: in_front
+            x: 0
+            y: 0
+            width: 1024
+            height: 600
+            styles: bare
+            clickable: false
+            scrollable: false
+            widgets:
+              - image: {id: cat_image, src: cat_sit_0, clickable: false, hidden: true}
+              - !include {file: garage_eye.yaml, vars: {id: night_eye_0, x: 0, w: 13, h: 16, color: 0xFFC23A}}
+              - !include {file: garage_eye.yaml, vars: {id: night_eye_1, x: 0, w: 13, h: 16, color: 0xFFC23A}}
+              - image: {id: heart_0, src: ico_heart, clickable: false, hidden: true}
+              - image: {id: heart_1, src: ico_heart, clickable: false, hidden: true}
+              - image: {id: heart_2, src: ico_heart, clickable: false, hidden: true}
+              - image: {id: cat_paw, src: cat_paw_0, clickable: false, hidden: true}
+              - label: {id: zed_0, text: "z", text_font: nunito_16, text_color: 0xFFFFFF, hidden: true}
+              - label: {id: zed_1, text: "z", text_font: nunito_button, text_color: 0xFFFFFF, hidden: true}
+              - label: {id: zed_2, text: "z", text_font: nunito_name, text_color: 0xFFFFFF, hidden: true}
+
+        # ---- touch zones: fixed, invisible, above everything
+        - obj:
+            id: zone_background
+            x: 0
+            y: 0
+            width: 1024
+            height: 600
+            styles: bare
+            scrollable: false
+            on_press:
+              - lambda: house.press(HousePanel::BACKGROUND);
+            on_release:
+              - lambda: house.release(HousePanel::BACKGROUND);
+            on_press_lost:
+              - lambda: house.release(HousePanel::BACKGROUND);
+        - obj:
+            id: zone_colours
+            x: 880
+            y: 30
+            width: 124
+            height: 48
+            styles: bare
+            scrollable: false
+            on_press:
+              - lambda: house.press(HousePanel::COLOURS);
+            on_pressing:
+              - lambda: house.pressing();
+            on_release:
+              - if:
+                  condition:
+                    lambda: return house.release(HousePanel::COLOURS);
+                  then:
+                    - lvgl.page.show: {id: page_colours, animation: MOVE_LEFT, time: 300ms}
+        - !include {file: zone.yaml, vars: {i: 0, x: 20, y: 104, domain: "${l0_domain}", entity: "${l0_entity}"}}
+        - !include {file: zone.yaml, vars: {i: 1, x: 272, y: 104, domain: "${l1_domain}", entity: "${l1_entity}"}}
+        - !include {file: zone.yaml, vars: {i: 2, x: 524, y: 104, domain: "${l2_domain}", entity: "${l2_entity}"}}
+        - !include {file: zone.yaml, vars: {i: 3, x: 20, y: 266, domain: "${l3_domain}", entity: "${l3_entity}"}}
+        - !include {file: zone.yaml, vars: {i: 4, x: 272, y: 266, domain: "${l4_domain}", entity: "${l4_entity}"}}
+        - !include {file: zone.yaml, vars: {i: 5, x: 524, y: 266, domain: "${l5_domain}", entity: "${l5_entity}"}}
+        - !include {file: zone.yaml, vars: {i: 6, x: 20, y: 428, domain: "${l6_domain}", entity: "${l6_entity}"}}
+        - !include {file: zone.yaml, vars: {i: 7, x: 272, y: 428, domain: "${l7_domain}", entity: "${l7_entity}"}}
+        - !include {file: zone.yaml, vars: {i: 8, x: 524, y: 428, domain: "${l8_domain}", entity: "${l8_entity}"}}
+        - !include {file: garage_zone.yaml, vars: {k: 0, x: 792}}
+        - !include {file: garage_zone.yaml, vars: {k: 1, x: 894}}
+
+    # ================= PAGE 1 : COLOURS (behaviour in colour_page.h) ===========
+    - id: page_colours
+      bg_color: 0x0F2A2C
+      pad_all: 0
+      scrollable: false
+      on_swipe_right:
+        - lvgl.page.previous: {animation: MOVE_RIGHT, time: 300ms}
+      widgets:
+        - obj:
+            x: 20
+            y: 30
+            width: 124
+            height: 48
+            radius: 24
+            pad_all: 0
+            border_width: 0
+            bg_color: 0x1D4A4B
+            bg_opa: COVER
+            scrollable: false
+            on_press:
+              - lambda: colours.down();
+            on_release:
+              - if:
+                  condition:
+                    lambda: return colours.tapped();
+                  then:
+                    - lvgl.page.show: {id: page_house, animation: MOVE_RIGHT, time: 300ms}
+            widgets:
+              - image: {x: 12, y: 10, src: ico_back, image_recolor: 0xDCEFEB, image_recolor_opa: COVER}
+              - label: {x: 46, y: 13, text: "House", text_font: nunito_17b, text_color: 0xDCEFEB}
+        - label: {x: 292, y: 29, text: "Light colours", text_font: nunito_title, text_color: 0xFFFFFF}
+
+        - obj:
+            id: col_tile_0
+            x: 20
+            y: 104
+            width: 238
+            height: 148
+            radius: 20
+            pad_all: 0
+            border_width: 4
+            border_color: 0x0F2A2C
+            bg_color: 0x16393A
+            bg_opa: COVER
+            scrollable: false
+            on_press:
+              - lambda: colours.down();
+            on_release:
+              - lambda: colours.select(0);
+            widgets:
+              - label: {id: col_name_0, x: 16, y: 10, text: "Living Room Shelf", text_font: nunito_name, text_color: 0x6F918D}
+              - label: {id: col_state_0, x: 16, y: 38, text: "No response", text_font: nunito_17, text_color: 0x5B7D79}
+              - obj: {id: col_swatch_0, x: 16, y: 74, width: 52, height: 52, radius: 26, bg_color: 0x2F6B6A, pad_all: 0, border_width: 0, bg_opa: COVER, clickable: false, scrollable: false}
+        - obj:
+            id: col_tile_1
+            x: 20
+            y: 266
+            width: 238
+            height: 148
+            radius: 20
+            pad_all: 0
+            border_width: 4
+            border_color: 0x0F2A2C
+            bg_color: 0x16393A
+            bg_opa: COVER
+            scrollable: false
+            on_press:
+              - lambda: colours.down();
+            on_release:
+              - lambda: colours.select(1);
+            widgets:
+              - label: {id: col_name_1, x: 16, y: 10, text: "Kitchen Cabinets", text_font: nunito_name, text_color: 0x6F918D}
+              - label: {id: col_state_1, x: 16, y: 38, text: "No response", text_font: nunito_17, text_color: 0x5B7D79}
+              - obj: {id: col_swatch_1, x: 16, y: 74, width: 52, height: 52, radius: 26, bg_color: 0x2F6B6A, pad_all: 0, border_width: 0, bg_opa: COVER, clickable: false, scrollable: false}
+        - obj:
+            id: col_tile_2
+            x: 20
+            y: 428
+            width: 238
+            height: 148
+            radius: 20
+            pad_all: 0
+            border_width: 4
+            border_color: 0x0F2A2C
+            bg_color: 0x16393A
+            bg_opa: COVER
+            scrollable: false
+            on_press:
+              - lambda: colours.down();
+            on_release:
+              - lambda: colours.select(2);
+            widgets:
+              - label: {id: col_name_2, x: 16, y: 10, text: "Pool Table", text_font: nunito_name, text_color: 0x6F918D}
+              - label: {id: col_state_2, x: 16, y: 38, text: "No response", text_font: nunito_17, text_color: 0x5B7D79}
+              - obj: {id: col_swatch_2, x: 16, y: 74, width: 52, height: 52, radius: 26, bg_color: 0x2F6B6A, pad_all: 0, border_width: 0, bg_opa: COVER, clickable: false, scrollable: false}
+
+        # ---- the picker
+        - obj: {x: 272, y: 104, width: 732, height: 472, radius: 20, bg_color: 0x16393A, pad_all: 0, border_width: 0, bg_opa: COVER, clickable: false, scrollable: false}
+        - label: {id: col_title, x: 292, y: 118, text: "", text_font: nunito_name, text_color: 0xEAF6F3}
+        - label: {id: col_hint, x: 292, y: 146, text: "", text_font: nunito_17, text_color: 0x8FC0B9}
+        - obj:
+            id: col_power
+            x: 860
+            y: 116
+            width: 124
+            height: 48
+            radius: 24
+            pad_all: 0
+            border_width: 0
+            bg_color: 0x24504F
+            bg_opa: COVER
+            scrollable: false
+            on_press:
+              - lambda: colours.down();
+            on_release:
+              - lambda: colours.toggle_power();
+            widgets:
+              - label: {id: col_power_text, align: CENTER, text: "Turn on", text_font: nunito_17b, text_color: 0x4F7371}
+        - image: {x: 292, y: 176, src: colour_field, clickable: false}
+        - obj: {id: col_knob, x: 292, y: 176, width: 44, height: 44, radius: 22, pad_all: 0, border_width: 4, border_color: 0xFFFFFF, bg_color: 0xFFFFFF, bg_opa: COVER, clickable: false, scrollable: false, hidden: true}
+        - obj:                # dragging here must not turn the page, so gestures stop here
+            x: 292
+            y: 176
+            width: 692
+            height: 190
+            styles: bare
+            scrollable: false
+            gesture_bubble: false
+            on_press:
+              - lambda: colours.field(0);
+            on_pressing:
+              - lambda: colours.field(1);
+            on_release:
+              - lambda: colours.field(2);
+            on_press_lost:
+              - lambda: colours.field(2);
+
+        - obj:
+            x: 292
+            y: 380
+            width: 66
+            height: 88
+            styles: bare
+            scrollable: false
+            on_press:
+              - lambda: colours.down();
+            on_release:
+              - lambda: colours.preset(0);
+            widgets:
+              - obj: {x: 5, y: 2, width: 56, height: 56, radius: 28, bg_color: 0xFFB25E, pad_all: 0, border_width: 0, bg_opa: COVER, clickable: false, scrollable: false}
+              - label: {align: TOP_MID, y: 62, text: "Candle", text_font: nunito_16, text_color: 0xB5D8D2}
+        - obj:
+            x: 362
+            y: 380
+            width: 66
+            height: 88
+            styles: bare
+            scrollable: false
+            on_press:
+              - lambda: colours.down();
+            on_release:
+              - lambda: colours.preset(1);
+            widgets:
+              - obj: {x: 5, y: 2, width: 56, height: 56, radius: 28, bg_color: 0xFFD9A0, pad_all: 0, border_width: 0, bg_opa: COVER, clickable: false, scrollable: false}
+              - label: {align: TOP_MID, y: 62, text: "Warm", text_font: nunito_16, text_color: 0xB5D8D2}
+        - obj:
+            x: 431
+            y: 380
+            width: 66
+            height: 88
+            styles: bare
+            scrollable: false
+            on_press:
+              - lambda: colours.down();
+            on_release:
+              - lambda: colours.preset(2);
+            widgets:
+              - obj: {x: 5, y: 2, width: 56, height: 56, radius: 28, bg_color: 0xFFF0DA, pad_all: 0, border_width: 0, bg_opa: COVER, clickable: false, scrollable: false}
+              - label: {align: TOP_MID, y: 62, text: "Neutral", text_font: nunito_16, text_color: 0xB5D8D2}
+        - obj:
+            x: 501
+            y: 380
+            width: 66
+            height: 88
+            styles: bare
+            scrollable: false
+            on_press:
+              - lambda: colours.down();
+            on_release:
+              - lambda: colours.preset(3);
+            widgets:
+              - obj: {x: 5, y: 2, width: 56, height: 56, radius: 28, bg_color: 0xE6F0FF, pad_all: 0, border_width: 0, bg_opa: COVER, clickable: false, scrollable: false}
+              - label: {align: TOP_MID, y: 62, text: "Daylight", text_font: nunito_16, text_color: 0xB5D8D2}
+        - obj:
+            x: 570
+            y: 380
+            width: 66
+            height: 88
+            styles: bare
+            scrollable: false
+            on_press:
+              - lambda: colours.down();
+            on_release:
+              - lambda: colours.preset(4);
+            widgets:
+              - obj: {x: 5, y: 2, width: 56, height: 56, radius: 28, bg_color: 0xFF1E10, pad_all: 0, border_width: 0, bg_opa: COVER, clickable: false, scrollable: false}
+              - label: {align: TOP_MID, y: 62, text: "Red", text_font: nunito_16, text_color: 0xB5D8D2}
+        - obj:
+            x: 640
+            y: 380
+            width: 66
+            height: 88
+            styles: bare
+            scrollable: false
+            on_press:
+              - lambda: colours.down();
+            on_release:
+              - lambda: colours.preset(5);
+            widgets:
+              - obj: {x: 5, y: 2, width: 56, height: 56, radius: 28, bg_color: 0xFF7A00, pad_all: 0, border_width: 0, bg_opa: COVER, clickable: false, scrollable: false}
+              - label: {align: TOP_MID, y: 62, text: "Orange", text_font: nunito_16, text_color: 0xB5D8D2}
+        - obj:
+            x: 710
+            y: 380
+            width: 66
+            height: 88
+            styles: bare
+            scrollable: false
+            on_press:
+              - lambda: colours.down();
+            on_release:
+              - lambda: colours.preset(6);
+            widgets:
+              - obj: {x: 5, y: 2, width: 56, height: 56, radius: 28, bg_color: 0x14E03C, pad_all: 0, border_width: 0, bg_opa: COVER, clickable: false, scrollable: false}
+              - label: {align: TOP_MID, y: 62, text: "Green", text_font: nunito_16, text_color: 0xB5D8D2}
+        - obj:
+            x: 779
+            y: 380
+            width: 66
+            height: 88
+            styles: bare
+            scrollable: false
+            on_press:
+              - lambda: colours.down();
+            on_release:
+              - lambda: colours.preset(7);
+            widgets:
+              - obj: {x: 5, y: 2, width: 56, height: 56, radius: 28, bg_color: 0x1E50FF, pad_all: 0, border_width: 0, bg_opa: COVER, clickable: false, scrollable: false}
+              - label: {align: TOP_MID, y: 62, text: "Blue", text_font: nunito_16, text_color: 0xB5D8D2}
+        - obj:
+            x: 849
+            y: 380
+            width: 66
+            height: 88
+            styles: bare
+            scrollable: false
+            on_press:
+              - lambda: colours.down();
+            on_release:
+              - lambda: colours.preset(8);
+            widgets:
+              - obj: {x: 5, y: 2, width: 56, height: 56, radius: 28, bg_color: 0x9A2BFF, pad_all: 0, border_width: 0, bg_opa: COVER, clickable: false, scrollable: false}
+              - label: {align: TOP_MID, y: 62, text: "Purple", text_font: nunito_16, text_color: 0xB5D8D2}
+        - obj:
+            x: 918
+            y: 380
+            width: 66
+            height: 88
+            styles: bare
+            scrollable: false
+            on_press:
+              - lambda: colours.down();
+            on_release:
+              - lambda: colours.preset(9);
+            widgets:
+              - obj: {x: 5, y: 2, width: 56, height: 56, radius: 28, bg_color: 0xFF3C96, pad_all: 0, border_width: 0, bg_opa: COVER, clickable: false, scrollable: false}
+              - label: {align: TOP_MID, y: 62, text: "Pink", text_font: nunito_16, text_color: 0xB5D8D2}
+
+        # ---- brightness: the whole bar is the control
+        - obj:
+            x: 292
+            y: 490
+            width: 692
+            height: 64
+            radius: 32
+            pad_all: 0
+            border_width: 0
+            bg_color: 0x0F2A2C
+            bg_opa: COVER
+            scrollable: false
+            gesture_bubble: false
+            on_press:
+              - lambda: colours.brightness(0);
+            on_pressing:
+              - lambda: colours.brightness(1);
+            on_release:
+              - lambda: colours.brightness(2);
+            on_press_lost:
+              - lambda: colours.brightness(2);
+            widgets:
+              - obj:
+                  id: col_fill
+                  x: 0
+                  y: 0
+                  width: 64
+                  height: 64
+                  radius: 32
+                  pad_all: 0
+                  border_width: 0
+                  bg_color: 0x2F6B6A
+                  bg_opa: COVER
+                  clickable: false
+                  scrollable: false
+                  widgets:
+                    - label: {id: col_percent, align: RIGHT_MID, x: -13, text: "--", text_font: nunito_17b, text_color: 0x8FC0B9}
+              - label: {id: col_bar_name, align: LEFT_MID, x: 84, text: "Brightness", text_font: nunito_17b, text_color: 0x8FC0B9}

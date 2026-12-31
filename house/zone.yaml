@@ -1,0 +1,27 @@
+# The touch zone of one light tile: invisible, fixed at the home position, above the cat.
+# vars: i, x, y, entity, domain
+obj:
+  id: zone_${i}
+  x: ${x}
+  y: ${y}
+  width: 238
+  height: 148
+  radius: 0
+  pad_all: 0
+  border_width: 0
+  bg_opa: TRANSP
+  scrollable: false
+  on_press:
+    - lambda: house.press(${i});
+  on_pressing:
+    - lambda: house.pressing();
+  on_press_lost:
+    - lambda: house.release(${i});
+  on_release:
+    - if:
+        condition:
+          lambda: return house.release(${i});
+        then:
+          - homeassistant.action:
+              action: ${domain}.toggle
+              data: {entity_id: "${domain}.${entity}"}

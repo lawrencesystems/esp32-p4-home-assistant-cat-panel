@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Bake the icon images and write house/assets.yaml.
+
+Run from anywhere after changing sprites/, the icon list or the colours:
+    ~/.esphome-venv/bin/python tools/gen_assets.py
+Inputs : sprites/*.png + sprites/manifest.json, fonts/materialdesignicons-webfont.ttf
+Outputs: house/icons/*.png, house/assets.yaml   (both generated: do not hand-edit)
+"""
+import json
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parent.parent
+MDI = ROOT / "fonts/materialdesignicons-webfont.ttf"
+OUT = ROOT / "house/icons"
+OUT.mkdir(parents=True, exist_ok=True)
+
+# Tile order: left to right, then down. Decoration plugs 1 and 2 share an icon.
+ICONS = {
+    "coach_lamp": 0xF1020, "floor_lamp": 0xF08DD, "ceiling_light": 0xF0769,
+    "light_flood_down": 0xF1987, "light_recessed": 0xF179B, "string_lights": 0xF12BA,
+    "power_plug": 0xF06A5, "billiards": 0xF0B61,
+}
+PALETTE = 0xF03D8
+BOX, GLYPH, SS = 78, 66, 4            # image box, drawn icon size, supersampling
+
+
+def glyph(code, box, size, fill, outline=None, stroke=0):
+    img = Image.new("RGBA", (box * SS, box * SS), (*(outline or fill), 0))
+    font = ImageFont.truetype(str(MDI), size * SS)
+    # MDI draws on a 512 unit cell sitting 448 above and 64 below the baseline.
+    pad = (box - size) / 2
+    pos = (pad * SS, (pad + size * 448 / 512) * SS)
+    d = ImageDraw.Draw(img)
+    if outline:
+        d.text(pos, chr(code), font=font, fill=(*outline, 255), anchor="ls",
+               stroke_width=stroke * SS, stroke_fill=(*outline, 255))
+    d.text(pos, chr(code), font=font, fill=(*fill, 255), anchor="ls")
+    return img.resize((box, box), Image.LANCZOS)
+
+
+files = []
+
+
+def add(id_, path, type_):
+    files.append((type_, f"      - {{id: {id_}, file: {path}}}"))
+
+
+for name, code in ICONS.items():
+    glyph(code, BOX, GLYPH, (255, 255, 255)).save(OUT / f"{name}.png")
+    add(f"ico_{name}", f"house/icons/{name}.png", "A8")
+    for state, col in (("off", (0xA9, 0xD3, 0xCC)), ("on", (0xFF, 0xD5, 0x6B))):
+        glyph(code, BOX, GLYPH, col, (0x0F, 0x2A, 0x2C), 3).save(OUT / f"{name}_loose_{state}.png")
+        add(f"loose_{state}_{name}", f"house/icons/{name}_loose_{state}.png", "565")
+
+glyph(PALETTE, 24, 24, (255, 255, 255)).save(OUT / "palette.png")
+add("ico_palette", "house/icons/palette.png", "A8")
+
+# Garage silhouette, origin at garage tile (14, 84).
+g = Image.new("RGBA", (200 * SS, 246 * SS), (255, 255, 255, 0))
+ImageDraw.Draw(g).polygon([(x * SS, y * SS) for x, y in
+    [(0, 74), (100, 0), (200, 74), (188, 74), (188, 246), (12, 246), (12, 74)]], fill=(255, 255, 255, 255))
+g.resize((200, 246), Image.LANCZOS).save(OUT / "garage.png")
+glyph(0xF02D1, 30, 26, (0xFF, 0x7F, 0xA8), (0x0F, 0x2A, 0x2C), 2).save(OUT / "heart.png")
+add("ico_heart", "house/icons/heart.png", "565")
+glyph(0xF0141, 28, 28, (255, 255, 255)).save(OUT / "back.png")
+add("ico_back", "house/icons/back.png", "A8")
+
+# Loose clock digits: same font and size as nunito_clock, origin at (10, 44) in a 48x60 box.
+clock = ImageFont.truetype(str(ROOT / "fonts/Nunito-Black.ttf"), 48 * SS)
+for n in range(10):
+    d = Image.new("RGBA", (48 * SS, 60 * SS), (0x0F, 0x2A, 0x2C, 0))
+    pen, at = ImageDraw.Draw(d), (10 * SS, 44 * SS)
+    pen.text(at, str(n), font=clock, anchor="ls", fill=(0x0F, 0x2A, 0x2C, 255), stroke_width=3 * SS, stroke_fill=(0x0F, 0x2A, 0x2C, 255))
+    pen.text(at, str(n), font=clock, anchor="ls", fill=(255, 255, 255, 255))
+    d.resize((48, 60), Image.LANCZOS).save(OUT / f"digit_{n}.png")
+    add(f"digit_{n}", f"house/icons/digit_{n}.png", "565")
+
+# Colours page: hue left to right, vivid at the top to white at the bottom, dithered so 16-bit colour does not band.
+import colorsys, random
+random.seed(1)
+FW, FH = 692, 190
+f = Image.new("RGBA", (FW, FH))
+for yy in range(FH):
+    for xx in range(FW):
+        n = random.random()
+        rgb = [min(255, c * 255 + n * (4 if k == 1 else 8)) for k, c in enumerate(colorsys.hsv_to_rgb(xx / FW, 1 - yy / (FH - 1), 1))]
+        f.putpixel((xx, yy), (*map(int, rgb), 255))
+m = Image.new("L", (FW * SS, FH * SS), 0)
+ImageDraw.Draw(m).rounded_rectangle((0, 0, FW * SS - 1, FH * SS - 1), 18 * SS, fill=255)
+f.putalpha(m.resize((FW, FH), Image.LANCZOS))
+f.save(OUT / "field.png")
+add("colour_field", "house/icons/field.png", "565")
+add("ico_garage", "house/icons/garage.png", "A8")
+
+manifest = json.loads((ROOT / "sprites/manifest.json").read_text())
+load = []
+for p in manifest["poses"]:
+    ids = []
+    for f in range(p["frames"]):
+        path = f"sprites/{p['pose']}_{f}.png"
+        size = Image.open(ROOT / path).size
+        assert size == (p["w"], p["h"]), f"{path}: {size} does not match the manifest"
+        ids.append(f"cat_{p['pose']}_{f}")
+        add(ids[-1], path, "565")
+    refs = ", ".join(f"id({i})" for i in ids)
+    load.append(f"          cat.load_pose(Pose::{p['pose'].upper()}, {p['fps']}, {p['anchor_x']}, "
+                f"{p['anchor_y']}, {{{refs}}});")
+
+y = ["# GENERATED by tools/gen_assets.py - do not edit by hand.", "image:"]
+for t, typ in (("A8", "GRAYSCALE"), ("565", "RGB565")):
+    y += ["  - platform: file", f"    defaults: {{type: {typ}, transparency: alpha_channel}}", "    files:"]
+    y += [line for kind, line in files if kind == t]
+y += ["", "script:", "  - id: load_cat_sprites", "    then:", "      - lambda: |-", *load, ""]
+(ROOT / "house/assets.yaml").write_text("\n".join(y))
+print(f"{len(files)} images, {len(load)} poses")

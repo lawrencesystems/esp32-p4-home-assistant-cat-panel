@@ -1,0 +1,7 @@
+# State of one light, as Home Assistant reports it.   vars: i, entity, domain
+text_sensor:
+  - platform: homeassistant
+    id: ha_light_${i}
+    entity_id: ${domain}.${entity}
+    on_value:
+      - lambda: house.set_light(${i}, x);

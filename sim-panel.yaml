@@ -1,0 +1,71 @@
+# The same screen in a window on a PC, for testing without the panel:
+#   ~/.esphome-venv/bin/esphome run sim-panel.yaml        (needs libsdl2-dev; mouse = finger)
+substitutions:
+  idle_timeout: 90s
+  garage_entity: cover.sim_garage
+
+packages:
+  lights: !include house/lights.yaml
+  assets: !include house/assets.yaml
+  ui: !include house/ui.yaml
+  ha: !include house/ha.yaml
+  colours: !include house/colours.yaml
+  sleep: !include house/sleep.yaml
+  dim: !include house/dim.yaml
+
+esphome:
+  name: sim-panel
+  friendly_name: Sim Panel
+
+host:
+
+logger:
+  level: DEBUG
+
+api:
+
+display:
+  - platform: sdl
+    id: my_display
+    dimensions: {width: 1024, height: 600}
+    update_interval: never
+    auto_clear_enabled: false
+    window_options: {borderless: true, position: {x: 0, y: 0}}
+
+touchscreen:
+  - platform: sdl
+    id: my_touchscreen
+    display: my_display
+    update_interval: 20ms
+    on_touch:
+      - logger.log: {format: "finger down %d,%d", args: [touch.x, touch.y], tag: touch}
+    on_release:
+      - logger.log: {format: "finger up", tag: touch}
+
+output:
+  - platform: template
+    id: fake_pwm
+    type: float
+    write_action:
+      - lambda: ''
+
+light:
+  - platform: monochromatic
+    output: fake_pwm
+    id: backlight
+    name: Backlight
+    restore_mode: ALWAYS_ON
+    default_transition_length: 0s
+
+# Probes for tools/sim_test.py
+binary_sensor:
+  - {platform: template, name: "Messy", lambda: "return cat.messy();"}
+  - {platform: template, name: "Cat Visible", lambda: "return cat.cat_visible();"}
+sensor:
+  - {platform: template, name: "Page", lambda: "return id(page_colours)->is_showing() ? 1 : 0;", update_interval: 100ms}
+  - {platform: template, name: "Cat X", lambda: "return cat.cat_x();", update_interval: 250ms}
+  - {platform: template, name: "Stall", lambda: "return house.take_stats().worst_ms;", update_interval: 200ms}
+  - {platform: template, name: "Cat Y", lambda: "return cat.cat_y();", update_interval: 100ms}
+  - {platform: template, name: "Cat Pose", lambda: "return cat.cat_pose();", update_interval: 50ms}
+  - {platform: template, name: "Cat Dark", lambda: "return cat.cat_dark();", update_interval: 100ms}
+  - {platform: template, name: "Digit Away", lambda: "return cat.digit_away();", update_interval: 100ms}

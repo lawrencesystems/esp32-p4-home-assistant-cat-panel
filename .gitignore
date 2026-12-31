@@ -1,0 +1,64 @@
+# =============================================================================
+#  What must NEVER be published from this directory
+# =============================================================================
+
+# --- credentials -------------------------------------------------------------
+# secrets.yaml holds the WiFi password, ESPHome API key, OTA password and AP
+# password. The config references these by name only (!secret api_key), so the
+# YAML is safe to publish and this file is not.
+secrets.yaml
+secrets.yml
+*.env
+.env
+*credentials*
+*token*
+
+# --- firmware images ---------------------------------------------------------
+# firmware.factory.bin is a FULL FLASH IMAGE. It contains the WiFi credentials
+# and the API key, so publishing it hands anyone your network access and the
+# ability to control or reflash this panel. Ignore the class, not just the
+# current filename: a future rebuild writes a new one and `git add .` would
+# otherwise publish it.
+*.bin
+*.elf
+firmware.factory.bin
+firmware.ota.bin
+
+# --- build output ------------------------------------------------------------
+/.esphome/
+build/
+*.o
+*.a
+*.map
+.pioenvs/
+
+# --- generated assets --------------------------------------------------------
+# Regenerate with: python3 tools/gen_assets.py
+# Committing these makes the repo drift from the sources that produce them.
+house/assets.yaml
+house/icons/
+sim-shots/
+
+# --- third-party binaries ----------------------------------------------------
+# Both fonts are licensed to us, not by us. See fonts/LICENSES.md for what each
+# one is and where to obtain it. Shipping the TTFs is legal but requires their
+# licence text verbatim; not shipping them avoids the question entirely.
+*.ttf
+*.otf
+*.woff
+*.woff2
+
+# --- tooling / editor --------------------------------------------------------
+node_modules/
+__pycache__/
+*.pyc
+package-lock.json
+.venv/
+venv/
+
+# --- local snapshots ---------------------------------------------------------
+backup-*/
+*.bak
+*.bak.*
+*~
+.DS_Store

@@ -1,0 +1,90 @@
+# =============================================================================
+#  COLOURS PAGE.  Look and layout here, behaviour in colour_page.h.
+#  A light qualifies if it can do colour: tiles 2, 5 and 9 of lights.yaml.
+#  Home Assistant is called three ways:
+#    colour      script.crowpanel_set_light_color(entity, red, green, blue)
+#                (homeassistant.action sends only strings, not an RGB list)
+#    white, brightness, on   light.turn_on        off   light.turn_off
+# =============================================================================
+esphome:
+  includes:
+    - house/colour_page.h
+  on_boot:
+    - priority: -200
+      then:
+        - lambda: |-
+            colours.add_light(0, "${l1_domain}.${l1_entity}", id(col_tile_0), id(col_name_0), id(col_state_0), id(col_swatch_0));
+            colours.add_light(1, "${l4_domain}.${l4_entity}", id(col_tile_1), id(col_name_1), id(col_state_1), id(col_swatch_1));
+            colours.add_light(2, "${l8_domain}.${l8_entity}", id(col_tile_2), id(col_name_2), id(col_state_2), id(col_swatch_2));
+            colours.on_rgb = [](std::string e, int r, int g, int b) { id(colour_send_rgb).execute(e, r, g, b); };
+            colours.on_kelvin = [](std::string e, int k) { id(colour_send_kelvin).execute(e, k); };
+            colours.on_brightness = [](std::string e, int pct) { id(colour_send_brightness).execute(e, pct); };
+            colours.on_power = [](std::string e, bool on) { id(colour_send_power).execute(e, on); };
+            colours.set_controls(id(col_title), id(col_hint), id(col_power), id(col_power_text), id(col_knob),
+                                 id(col_fill), id(col_percent), id(col_bar_name));
+
+script:
+  - id: colour_send_rgb
+    mode: queued
+    parameters: {entity: string, r: int, g: int, b: int}
+    then:
+      - homeassistant.action:
+          action: script.crowpanel_set_light_color
+          data:
+            entity: !lambda return entity;
+            red: !lambda return to_string(r);
+            green: !lambda return to_string(g);
+            blue: !lambda return to_string(b);
+  - id: colour_send_kelvin
+    mode: queued
+    parameters: {entity: string, kelvin: int}
+    then:
+      - homeassistant.action:
+          action: light.turn_on
+          data:
+            entity_id: !lambda return entity;
+            color_temp_kelvin: !lambda return to_string(kelvin);
+  - id: colour_send_brightness
+    mode: queued
+    parameters: {entity: string, pct: int}
+    then:
+      - homeassistant.action:
+          action: light.turn_on
+          data:
+            entity_id: !lambda return entity;
+            brightness_pct: !lambda return to_string(pct);
+  - id: colour_send_power
+    mode: queued
+    parameters: {entity: string, turn_on: bool}
+    then:
+      - if:
+          condition:
+            lambda: return turn_on;
+          then:
+            - homeassistant.action: {action: light.turn_on, data: {entity_id: !lambda return entity;}}
+          else:
+            - homeassistant.action: {action: light.turn_off, data: {entity_id: !lambda return entity;}}
+
+text_sensor:
+  - {platform: homeassistant, id: col_ha_state_0, entity_id: "${l1_domain}.${l1_entity}", on_value: [lambda: "colours.set_state(0, x);"]}
+  - {platform: homeassistant, id: col_ha_bri_0, entity_id: "${l1_domain}.${l1_entity}", attribute: brightness, on_value: [lambda: "colours.set_brightness(0, x);"]}
+  - {platform: homeassistant, id: col_ha_rgb_0, entity_id: "${l1_domain}.${l1_entity}", attribute: rgb_color, on_value: [lambda: "colours.set_rgb(0, x);"]}
+  - {platform: homeassistant, id: col_ha_state_1, entity_id: "${l4_domain}.${l4_entity}", on_value: [lambda: "colours.set_state(1, x);"]}
+  - {platform: homeassistant, id: col_ha_bri_1, entity_id: "${l4_domain}.${l4_entity}", attribute: brightness, on_value: [lambda: "colours.set_brightness(1, x);"]}
+  - {platform: homeassistant, id: col_ha_rgb_1, entity_id: "${l4_domain}.${l4_entity}", attribute: rgb_color, on_value: [lambda: "colours.set_rgb(1, x);"]}
+  - {platform: homeassistant, id: col_ha_state_2, entity_id: "${l8_domain}.${l8_entity}", on_value: [lambda: "colours.set_state(2, x);"]}
+  - {platform: homeassistant, id: col_ha_bri_2, entity_id: "${l8_domain}.${l8_entity}", attribute: brightness, on_value: [lambda: "colours.set_brightness(2, x);"]}
+  - {platform: homeassistant, id: col_ha_rgb_2, entity_id: "${l8_domain}.${l8_entity}", attribute: rgb_color, on_value: [lambda: "colours.set_rgb(2, x);"]}
+
+interval:
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            api.connected:
+              state_subscription_only: true
+          then:
+            - lambda: colours.set_connected(true);
+          else:
+            - lambda: colours.set_connected(false);
+      - lambda: colours.poll();

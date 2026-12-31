@@ -1,0 +1,29 @@
+# Garage button picture.   vars: k (0 open, 1 close), x (within the garage tile), text
+obj:
+  id: garage_btn_${k}
+  x: ${x}
+  y: 384
+  width: 94
+  height: 72
+  radius: 18
+  pad_all: 0
+  border_width: 0
+  bg_color: 0x24504F
+  bg_opa: COVER
+  clickable: false
+  scrollable: false
+  widgets:
+    - obj:                       # grows left to right during the one second hold
+        id: garage_fill_${k}
+        x: 0
+        y: 0
+        width: 4
+        height: 72
+        radius: 18
+        border_width: 0
+        scrollable: false
+        bg_color: 0xF28C28
+        bg_opa: COVER
+        clickable: false
+        hidden: true
+    - label: {id: "garage_label_${k}", align: CENTER, text: "${text}", text_font: nunito_button, text_color: 0x4F7371}
